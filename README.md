@@ -38,15 +38,15 @@ There's no Snicker company, no central server and no account with us. The app on
 
 Promo (2 min 17 s):
 
-https://github.com/user-attachments/assets/2b31b6ec-122e-49ff-902a-6deffbf9aa32
+https://github.com/user-attachments/assets/54364686-51f5-4d53-88c4-f2930c3e4185
 
 Full setup tutorial (4 min, recorded for 0.14). It covers downloading the app, getting the setup page, setting up Supabase, Firebase, MongoDB and a Raspberry Pi, the owner QR, joining more than one server, notifications, using Snicker on your computer, Emergency disconnect, voice notes, blocking and shadow bans:
 
-https://github.com/user-attachments/assets/208f8571-a70b-44a4-af98-18b7d7874c9e
+https://github.com/user-attachments/assets/56265bbd-f893-47a6-86ce-1e4f13889def
 
 Relay server setup for the Raspberry Pi and MongoDB options (2 min 34 s). It covers preparing the Pi, installing the relay, Cloudflare Tunnel, hosting with MongoDB Atlas and Render, updates, backups and troubleshooting. The written version is in [relay-server/README.md](relay-server/README.md).
 
-https://github.com/user-attachments/assets/fcb29e6c-5fc1-4601-9717-a8575e4382c2
+https://github.com/user-attachments/assets/63368c16-dc4a-477c-9d3f-0e8e785be614
 
 If you'd rather download them: [promo](media/snicker-promo.mp4?raw=true), [setup tutorial](media/snicker-setup-tutorial.mp4?raw=true), [relay setup](media/snicker-relay-setup.mp4?raw=true).
 

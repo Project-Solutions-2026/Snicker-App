@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snicker · Server setup</title>
+<meta name="robots" content="noindex">
+<style>
+  :root {
+    --bg: #0e0f13; --panel: #15161c; --panel2: #1c1e25; --line: #2b2d36;
+    --text: #ececf1; --muted: #a4a6b2; --accent: #ffc94d; --mint: #8fd6c3; --bad: #ff6b6b;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 20px 80px; }
+  header { display: flex; gap: 16px; align-items: center; margin-bottom: 8px; }
+  header svg { width: 56px; height: 56px; flex: none; }
+  h1 { font-size: 30px; margin: 0; letter-spacing: -.5px; }
+  h2 { font-size: 20px; margin: 0 0 12px; }
+  h3 { font-size: 16px; margin: 20px 0 6px; }
+  p { margin: 8px 0; }
+  .lead { color: var(--muted); max-width: 640px; }
+  a { color: var(--accent); }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; margin-top: 22px; }
+  .step { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #1c1500; font-weight: 700; font-size: 14px; margin-right: 8px; }
+  .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+  .choice { text-align: left; background: var(--panel2); border: 2px solid var(--line); border-radius: 12px; padding: 14px; color: var(--text); cursor: pointer; font: inherit; }
+  .choice b { display: block; font-size: 16px; }
+  .choice span { color: var(--muted); font-size: 13px; }
+  .choice[aria-pressed="true"] { border-color: var(--accent); background: #2a2412; }
+  .tag { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 99px; background: #23303a; color: var(--mint); margin-top: 6px; }
+  ol { padding-left: 22px; } li { margin: 6px 0; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 14px 0 4px; }
+  input { width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--line); background: #0b0c10; color: var(--text); font: 14px ui-monospace, SFMono-Regular, Consolas, monospace; }
+  input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+  pre { position: relative; background: #0b0c10; border: 1px solid var(--line); border-radius: 10px; padding: 14px; overflow-x: auto; font: 13px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; color: #dcdce4; white-space: pre; }
+  code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; background: #0b0c10; padding: 1px 5px; border-radius: 5px; font-size: 13px; }
+  button.btn { background: var(--accent); color: #1c1500; border: 0; border-radius: 10px; padding: 11px 18px; font: 600 15px system-ui, sans-serif; cursor: pointer; }
+  button.btn.secondary { background: transparent; color: var(--text); border: 1px solid var(--line); }
+  button.copy { position: absolute; top: 8px; right: 8px; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; font-size: 12px; padding: 4px 10px; cursor: pointer; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 16px; }
+  .note { border-left: 3px solid var(--mint); padding: 6px 12px; color: var(--muted); background: #121a1a; border-radius: 0 8px 8px 0; margin: 12px 0; font-size: 14px; }
+  .warn { border-left-color: var(--accent); background: #1d190e; }
+  .status { font-size: 14px; }
+  .ok { color: var(--mint); } .bad { color: var(--bad); }
+  .hidden { display: none; }
+  #result { display: grid; grid-template-columns: 1fr 240px; gap: 20px; align-items: start; }
+  @media (max-width: 640px) { #result { grid-template-columns: 1fr; } }
+  #qr { background: #fff; padding: 12px; border-radius: 12px; width: 240px; height: 240px; display: grid; place-items: center; }
+  #qr img, #qr canvas, #qrOwner img, #qrOwner canvas { width: 216px !important; height: 216px !important; image-rendering: pixelated; }
+  #qrOwner { background: #fff; padding: 12px; border-radius: 12px; width: 240px; height: 240px; display: grid; place-items: center; outline: 3px solid var(--accent); outline-offset: 3px; }
+  #ownerResult { display: grid; grid-template-columns: 1fr 240px; gap: 20px; align-items: start; }
+  @media (max-width: 640px) { #ownerResult { grid-template-columns: 1fr; } }
+  #ownerCode { word-break: break-all; white-space: pre-wrap; }
+  #qr, #qrOwner { cursor: zoom-in; }
+  .qrhint { text-align: center; font-size: 12px; color: var(--muted); margin-top: 8px; width: 240px; }
+  #code { word-break: break-all; white-space: pre-wrap; }
+  footer { color: var(--muted); font-size: 13px; margin-top: 36px; text-align: center; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <svg viewBox="26 26 58 58" aria-hidden="true">
+      <path fill="#FFC94D" d="M54,30 C68.4,30 80,39.8 80,52 C80,64.2 68.4,74 54,74 C50.6,74 47.4,73.5 44.4,72.5 L33,79 L35.6,68 C30.9,64 28,58.3 28,52 C28,39.8 39.6,30 54,30 Z"/>
+      <path fill="none" stroke="#15161C" stroke-width="4" stroke-linecap="round" d="M42,53 Q54,64 67,50"/>
+      <circle cx="45" cy="44" r="3" fill="#15161C"/>
+      <path fill="#15161C" d="M61,43 L68,41 L68.6,44 L61.6,46 Z"/>
+    </svg>
+    <div>
+      <h1>Snicker server setup</h1>
+      <div class="lead">Set up a database you control, then hand out the join code it gives you.</div>
+    </div>
+  </header>
+
+  <p class="lead">
+    Your server is just a mailbox. Phones encrypt every message, photo and video <em>before</em> it leaves them,
+    so the database only ever holds scrambled data plus usernames and public keys.
+    Delivered messages are deleted from it. Photos and videos end up stored only on the phones.
+  </p>
+
+  <!-- ------------------------------------------------------------- step 1 -->
+  <section>
+    <h2><span class="step">1</span>Pick where your data lives</h2>
+    <div class="choices" role="group">
+      <button class="choice" data-type="supabase"><b>Supabase</b><span>Hosted Postgres. Free tier, easiest setup, no server to run.</span><br><span class="tag">~5 min · recommended</span></button>
+      <button class="choice" data-type="firebase"><b>Firebase</b><span>Google Cloud Firestore. Free tier, no server to run.</span><br><span class="tag">~7 min</span></button>
+      <button class="choice" data-type="mongo"><b>MongoDB</b><span>MongoDB Atlas (or your own). Needs the small Snicker relay running somewhere.</span><br><span class="tag">~15 min</span></button>
+      <button class="choice" data-type="pi"><b>Raspberry Pi</b><span>Your own hardware at home. Data never touches a cloud company.</span><br><span class="tag">~20 min</span></button>
+    </div>
+  </section>
+
+  <!-- ------------------------------------------------------------- step 2 -->
+  <section id="step2" class="hidden">
+    <h2><span class="step">2</span><span id="step2title">Set it up</span></h2>
+
+    <!-- Supabase -->
+    <div data-for="supabase" class="hidden">
+      <p>What you need: a free Supabase account.</p>
+      <ol>
+        <li>Go to <a href="https://supabase.com/dashboard" target="_blank" rel="noopener">supabase.com/dashboard</a> and create a <b>New project</b>. Pick a region near you and save the database password somewhere safe (Snicker doesn't need it).</li>
+        <li>Open <b>SQL Editor</b> → <b>New query</b>, paste this and press <b>Run</b>:
+<pre id="sqlSupabase">-- Snicker mailbox table
+create table if not exists public.snicker_items (
+  col   text   not null,
+  id    text   not null,
+  owner text   not null,
+  ts    bigint not null default 0,
+  data  text   not null,
+  primary key (col, id)
+);
+create index if not exists snicker_items_owner on public.snicker_items (col, owner);
+
+-- Phones use the public key. Everything stored is either public keys or encrypted data.
+alter table public.snicker_items enable row level security;
+drop policy if exists "snicker phones" on public.snicker_items;
+create policy "snicker phones" on public.snicker_items
+  for all to anon using (true) with check (char_length(data) &lt; 1200000);
+grant select, insert, update, delete on public.snicker_items to anon;</pre>
+        </li>
+        <li>Go to <b>Project Settings → API Keys</b> (or <b>Connect</b>) and copy the <b>Project URL</b> and the <b>publishable</b> key (older projects call it the <b>anon public</b> key). Never use the secret / service_role key.</li>
+        <li>Optional: undelivered messages are kept until someone collects them. To clear anything older than 14 days, enable the <b>pg_cron</b> extension and run:
+<pre>select cron.schedule('snicker-expire', '0 4 * * *',
+  $$delete from public.snicker_items
+    where col in ('inbox','blobs')
+      and ts &lt; (extract(epoch from now()) * 1000 - 14 * 86400000)$$);</pre>
+        </li>
+      </ol>
+      <label for="sbUrl">Project URL</label>
+      <input id="sbUrl" placeholder="https://abcdefghijklm.supabase.co" autocomplete="off">
+      <label for="sbKey">Publishable / anon key</label>
+      <input id="sbKey" placeholder="sb_publishable_… or eyJhbGciOi…" autocomplete="off">
+    </div>
+
+    <!-- Firebase -->
+    <div data-for="firebase" class="hidden">
+      <p>What you need: a Google account.</p>
+      <ol>
+        <li>Go to <a href="https://console.firebase.google.com" target="_blank" rel="noopener">console.firebase.google.com</a> and <b>Create a project</b>. You can turn Google Analytics off.</li>
+        <li>In the left menu open <b>Build → Firestore Database</b> → <b>Create database</b>. Choose a location and <b>Start in production mode</b>.</li>
+        <li>Open the <b>Rules</b> tab, replace everything with this and press <b>Publish</b>:
+<pre id="rulesFirebase">rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Snicker stores only public keys and end-to-end encrypted data here.
+    match /snicker_items/{item} {
+      allow read, delete: if true;
+      allow create, update: if request.resource.data.keys().hasOnly(['col','id','owner','ts','data'])
+                            &amp;&amp; request.resource.data.data is string
+                            &amp;&amp; request.resource.data.data.size() &lt; 1000000;
+    }
+  }
+}</pre>
+        </li>
+        <li>Click the gear → <b>Project settings</b>. Under <b>Your apps</b> click the <b>&lt;/&gt;</b> (Web) icon, give it any nickname and register it. From the config it shows, copy <code>apiKey</code> and <code>projectId</code>.</li>
+        <li>Optional: in Firestore, open <b>TTL</b> policies (under Indexes or Settings) to auto-delete old items. Snicker stores a millisecond timestamp in <code>ts</code>; TTL needs a date field, so skipping this is fine.</li>
+      </ol>
+      <label for="fbProject">projectId</label>
+      <input id="fbProject" placeholder="my-snicker-12345" autocomplete="off">
+      <label for="fbKey">apiKey</label>
+      <input id="fbKey" placeholder="AIzaSy…" autocomplete="off">
+      <div class="note">A Firebase web API key only identifies your project; the rules above decide what it can do.</div>
+    </div>
+
+    <!-- MongoDB -->
+    <div data-for="mongo" class="hidden">
+      <p>Phones can't safely talk to MongoDB directly (it would mean putting a database password in every phone).
+        So you run the small <b>Snicker relay</b> from the <code>relay-server</code> folder, and it stores the data in MongoDB.
+        Run it on a Raspberry Pi, a cheap VPS, or a host like Render / Railway / Fly.io.</p>
+      <ol>
+        <li>Create a free cluster on <a href="https://cloud.mongodb.com" target="_blank" rel="noopener">MongoDB Atlas</a>.
+          Under <b>Database Access</b> add a user with a strong password. Under <b>Network Access</b> allow the IP address of the machine that will run the relay.</li>
+        <li>Click <b>Connect → Drivers</b> and copy the connection string (<code>mongodb+srv://…</code>). Put your user's password into it.</li>
+        <li>On the relay machine install <a href="https://nodejs.org" target="_blank" rel="noopener">Node.js 24 LTS</a>, copy the <code>relay-server</code> folder over, then:
+<pre id="mongoCmd">cd relay-server
+npm install
+export STORE=mongo
+export MONGODB_URI='mongodb+srv://USER:PASSWORD@cluster0.xxxxx.mongodb.net'
+export SNICKER_TOKEN='<span class="tokenOut">generate a key below</span>'
+node server.js</pre>
+        </li>
+        <li>Make the relay reachable over <b>HTTPS</b> (hosting platforms do this for you; on your own machine see the Cloudflare Tunnel steps in the Raspberry Pi option).</li>
+      </ol>
+      <div class="row"><button class="btn secondary" type="button" data-gen>Generate server key</button></div>
+      <label for="mgUrl">Public relay URL</label>
+      <input id="mgUrl" placeholder="https://snicker-relay.example.com" autocomplete="off">
+      <label for="mgKey">Server key (SNICKER_TOKEN)</label>
+      <input id="mgKey" class="tokenIn" autocomplete="off">
+    </div>
+
+    <!-- Raspberry Pi -->
+    <div data-for="pi" class="hidden">
+      <p>What you need: a Raspberry Pi 3, 4 or 5 (or any always-on Linux box) running Raspberry Pi OS 64-bit, plugged into your router.
+        Data is stored in a single SQLite file on the Pi.</p>
+      <h3>1. Install Node.js 24 on the Pi</h3>
+<pre>curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
+sudo apt-get install -y nodejs
+node --version   # should print v24.x</pre>
+      <h3>2. Get the relay and set its key</h3>
+      <p>Get the relay onto the Pi and into <code>~/snicker-relay</code>:</p>
+<pre>sudo apt-get install -y git
+git clone https://github.com/Project-Solutions-2026/Snicker-App.git
+cp -r Snicker-App/relay-server ~/snicker-relay</pre>
+      <p>Then:</p>
+      <div class="row"><button class="btn secondary" type="button" data-gen>Generate server key</button></div>
+<pre id="piCmd">cd ~/snicker-relay
+echo "SNICKER_TOKEN=<span class="tokenOut">generate a key above</span>" &gt; .env
+chmod 600 .env
+sed -i "s#/home/pi#$HOME#g; s#User=pi#User=$USER#" snicker-relay.service
+sudo cp snicker-relay.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now snicker-relay
+curl http://localhost:8787/health   # {"ok":true,...}</pre>
+      <h3>3. Make it reachable from anywhere</h3>
+      <p>Phones need to reach the Pi when they're not on your Wi-Fi. The easiest secure way is a free
+        <a href="https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/" target="_blank" rel="noopener">Cloudflare Tunnel</a>
+        (HTTPS, no router changes, hides your home IP):</p>
+<pre># install cloudflared on the Pi (64-bit Raspberry Pi OS)
+curl -L --output cloudflared.deb https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-arm64.deb
+sudo dpkg -i cloudflared.deb
+
+# then in the Cloudflare dashboard: Zero Trust → Networks → Tunnels → Create a tunnel
+#  • run the "sudo cloudflared service install …" command it shows you, on the Pi
+#  • add a public hostname, e.g. chat.yourdomain.com → HTTP → localhost:8787</pre>
+      <div class="note">No domain? <code>cloudflared tunnel --url http://localhost:8787</code> gives a temporary <code>https://….trycloudflare.com</code> address for testing (it changes on restart, which breaks join codes).
+        Tailscale Funnel is another option. Port-forwarding plain HTTP works but isn't recommended.
+        Full step-by-step guide: <code>relay-server/README.md</code> in the Snicker repo.</div>
+      <label for="piUrl">Public URL of your Pi</label>
+      <input id="piUrl" placeholder="https://chat.yourdomain.com" autocomplete="off">
+      <label for="piKey">Server key (SNICKER_TOKEN)</label>
+      <input id="piKey" class="tokenIn" autocomplete="off">
+    </div>
+  </section>
+
+  <!-- ------------------------------------------------------------- step 3 -->
+  <section id="step3" class="hidden">
+    <h2><span class="step">3</span>Name it, pick your username, get your codes</h2>
+    <label for="srvName">Server name (shown in the app)</label>
+    <input id="srvName" value="My Snicker server" maxlength="40">
+    <label for="ownerName" style="margin-top:14px">Your username (you're the server owner)</label>
+    <input id="ownerName" placeholder="e.g. jerry" maxlength="20" autocomplete="off" spellcheck="false">
+    <p style="color:var(--muted);font-size:13px;margin:6px 0 0">3 to 20 letters, numbers or _. It goes into your owner QR, so your phone signs up with it in one scan.</p>
+    <div class="row">
+      <button class="btn" id="testBtn" type="button">Test connection</button>
+      <button class="btn secondary" id="genBtn" type="button">Generate codes anyway</button>
+      <span id="testStatus" class="status"></span>
+    </div>
+  </section>
+
+  <section id="step4" class="hidden">
+    <h2><span class="step">4</span>Your owner QR: scan this on your own phone first</h2>
+    <div id="ownerResult">
+      <div>
+        <pre id="ownerCode"></pre>
+        <div class="row">
+          <button class="btn" id="copyOwner" type="button">Copy owner code</button>
+          <button class="btn secondary" id="dlOwnerQr" type="button">Download owner QR</button>
+        </div>
+        <p>In Snicker, tap <b>Join a server</b> and scan this. It joins your server, creates your account as <b id="ownerAt">@you</b>
+          and makes you the owner. Your <b>Settings</b> will then always show your server's join code and QR, so you can share it again if you lose this page.</p>
+        <div class="note warn"><b>Keep this one to yourself.</b> It's for your phone only. Give everyone else the join code below.</div>
+      </div>
+      <div><div id="qrOwner" role="button" tabindex="0" aria-label="Owner QR: click to open full size" title="Click to open full size"></div><div class="qrhint">Click the QR to open it full size</div></div>
+    </div>
+    <h2 style="margin-top:34px"><span class="step">5</span>Hand this out</h2>
+    <div id="result">
+      <div>
+        <pre id="code"></pre>
+        <div class="row">
+          <button class="btn" id="copyCode" type="button">Copy join code</button>
+          <button class="btn secondary" id="dlQr" type="button">Download QR code</button>
+        </div>
+        <p>In Snicker, people tap <b>Join a server</b> and paste the code or scan the QR. Each phone then picks its own username.</p>
+        <div class="note warn">Treat this code like a house key: anyone who has it can create an account on your server and message people there.
+          It can't decrypt anyone's messages. To lock everyone out, change the key (new Supabase publishable key, new Firebase web app, or a new
+          <code>SNICKER_TOKEN</code>) and hand out a new code.</div>
+      </div>
+      <div><div id="qr" role="button" tabindex="0" aria-label="Join code QR: click to open full size" title="Click to open full size"></div><div class="qrhint">Click the QR to open it full size</div></div>
+    </div>
+  </section>
+
+  <footer>Snicker setup page · runs entirely in your browser · nothing you type here is sent anywhere except your own server when you press Test.</footer>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  let type = null;
+
+  const titles = {
+    supabase: 'Set up Supabase', firebase: 'Set up Firebase',
+    mongo: 'Set up MongoDB + relay', pi: 'Set up your Raspberry Pi',
+  };
+
+  const ownerOk = (u) => /^[A-Za-z0-9_]{3,20}$/.test(u);
+  // ---- step 1: choose ----
+  $$('.choice').forEach((b) => b.addEventListener('click', () => {
+    type = b.dataset.type;
+    $$('.choice').forEach((x) => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+    $$('[data-for]').forEach((d) => d.classList.toggle('hidden', d.dataset.for !== type));
+    $('#step2title').textContent = titles[type];
+    $('#step2').classList.remove('hidden');
+    $('#step3').classList.remove('hidden');
+    $('#step4').classList.add('hidden');
+    $('#testStatus').textContent = '';
+    $('#step2').scrollIntoView({ behavior: 'smooth' });
+  }));
+
+  // ---- copy buttons on code blocks ----
+  $$('pre').forEach((pre) => {
+    if (pre.id === 'code') return;
+    const btn = document.createElement('button');
+    btn.className = 'copy'; btn.type = 'button'; btn.textContent = 'Copy';
+    btn.addEventListener('click', () => {
+      const clone = pre.cloneNode(true);
+      clone.querySelectorAll('.copy').forEach((x) => x.remove());
+      copy(clone.textContent, btn);
+    });
+    pre.appendChild(btn);
+  });
+
+  function copy(text, btn) {
+    const done = () => { const t = btn.textContent; btn.textContent = 'Copied'; setTimeout(() => (btn.textContent = t), 1400); };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done);
+    else {
+      const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta);
+      ta.select(); document.execCommand('copy'); ta.remove(); done();
+    }
+  }
+
+  // ---- relay key generator ----
+  function b64url(bytes) {
+    let s = ''; bytes.forEach((b) => (s += String.fromCharCode(b)));
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function setToken(t) {
+    $$('.tokenIn').forEach((i) => (i.value = t));
+    $$('.tokenOut').forEach((s) => (s.textContent = t));
+  }
+  $$('[data-gen]').forEach((b) => b.addEventListener('click', () => {
+    setToken(b64url(crypto.getRandomValues(new Uint8Array(32))));
+  }));
+  $$('.tokenIn').forEach((i) => i.addEventListener('input', () => setToken(i.value.trim())));
+
+  // ---- build config ----
+  function cleanUrl(u) { return u.trim().replace(/\/+$/, ''); }
+  function config() {
+    const name = $('#srvName').value.trim() || 'Snicker server';
+    switch (type) {
+      case 'supabase': return { t: 'supabase', n: name, u: cleanUrl($('#sbUrl').value), k: $('#sbKey').value.trim(), p: '' };
+      case 'firebase': return { t: 'firebase', n: name, u: '', k: $('#fbKey').value.trim(), p: $('#fbProject').value.trim() };
+      case 'mongo': return { t: 'relay', n: name, u: cleanUrl($('#mgUrl').value), k: $('#mgKey').value.trim(), p: '' };
+      case 'pi': return { t: 'relay', n: name, u: cleanUrl($('#piUrl').value), k: $('#piKey').value.trim(), p: '' };
+    }
+    return null;
+  }
+  function validate(c) {
+    if (!c) return 'Pick a server type first.';
+    if (!ownerOk($('#ownerName').value.trim())) return 'Pick your username: 3 to 20 letters, numbers or _.';
+    if (!c.k) return 'Fill in the key.';
+    if (c.t === 'firebase') return c.p ? null : 'Fill in the projectId.';
+    if (!/^https?:\/\//.test(c.u)) return 'The URL should start with https://';
+    if (c.t === 'relay' && c.k.length < 24) return 'Server key must be at least 24 characters (use Generate).';
+    return null;
+  }
+
+  // ---- connection test (same calls the app makes) ----
+  async function test(c) {
+    if (c.t === 'supabase') {
+      const h = { apikey: c.k };
+      if (c.k.startsWith('eyJ')) h.Authorization = 'Bearer ' + c.k;
+      const r = await fetch(`${c.u}/rest/v1/snicker_items?select=id&col=eq.users&owner=eq.__snicker_ping__&limit=1`, { headers: h });
+      if (r.status === 404) throw new Error('table snicker_items not found. Did the SQL run?');
+      if (!r.ok) throw new Error(`HTTP ${r.status}: ${(await r.text()).slice(0, 160)}`);
+      return;
+    }
+    if (c.t === 'firebase') {
+      const r = await fetch(`https://firestore.googleapis.com/v1/projects/${encodeURIComponent(c.p)}/databases/(default)/documents:runQuery?key=${encodeURIComponent(c.k)}`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ structuredQuery: {
+          from: [{ collectionId: 'snicker_items' }],
+          where: { fieldFilter: { field: { fieldPath: 'owner' }, op: 'EQUAL', value: { stringValue: '__snicker_ping__' } } },
+          limit: 1 } }),
+      });
+      if (r.status === 403) throw new Error('permission denied. Did you publish the rules?');
+      if (!r.ok) throw new Error(`HTTP ${r.status}: ${(await r.text()).slice(0, 160)}`);
+      return;
+    }
+    const r = await fetch(`${c.u}/v1/items/users?owner=__snicker_ping__`, { headers: { Authorization: 'Bearer ' + c.k } });
+    if (r.status === 401) throw new Error('the relay rejected the server key');
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  }
+
+  $('#testBtn').addEventListener('click', async () => {
+    const c = config(); const err = validate(c); const st = $('#testStatus');
+    if (err) { st.className = 'status bad'; st.textContent = err; return; }
+    st.className = 'status'; st.textContent = 'Testing…';
+    try {
+      await test(c);
+      st.className = 'status ok'; st.textContent = '✓ Connected. Phones will be able to use this server.';
+      showCode(c);
+    } catch (e) {
+      st.className = 'status bad';
+      st.textContent = '✗ ' + (e.message === 'Failed to fetch' ? "couldn't reach the server (wrong URL, offline, or blocked)" : e.message);
+    }
+  });
+  $('#genBtn').addEventListener('click', () => {
+    const c = config(); const err = validate(c); const st = $('#testStatus');
+    if (err) { st.className = 'status bad'; st.textContent = err; return; }
+    showCode(c);
+  });
+
+  // ---- join code: SNK1-<base64url(JSON)> ----
+  function joinCode(c) {
+    const json = JSON.stringify({ v: 1, t: c.t, n: c.n, u: c.u, k: c.k, p: c.p });
+    return 'SNK1-' + b64url(new TextEncoder().encode(json));
+  }
+  // ---- owner code: SNKO-<base64url(JSON + "o": owner username)> ----
+  function ownerCode(c, user) {
+    const json = JSON.stringify({ v: 1, t: c.t, n: c.n, u: c.u, k: c.k, p: c.p, o: user });
+    return 'SNKO-' + b64url(new TextEncoder().encode(json));
+  }
+  function drawQr(box, code) {
+    box.innerHTML = '';
+    if (window.QRCode) {
+      new QRCode(box, { text: code, width: 216, height: 216, correctLevel: QRCode.CorrectLevel.L });
+    } else {
+      box.textContent = 'QR library could not load (offline?). Use the text code instead.';
+      box.style.color = '#333'; box.style.fontSize = '13px'; box.style.padding = '16px';
+    }
+  }
+  function showCode(c) {
+    const code = joinCode(c);
+    const user = $('#ownerName').value.trim();
+    $('#code').textContent = code;
+    drawQr($('#qr'), code);
+    $('#ownerCode').textContent = ownerCode(c, user);
+    $('#ownerAt').textContent = '@' + user;
+    drawQr($('#qrOwner'), $('#ownerCode').textContent);
+    $('#step4').classList.remove('hidden');
+    $('#step4').scrollIntoView({ behavior: 'smooth' });
+  }
+  $('#copyCode').addEventListener('click', (e) => copy($('#code').textContent, e.currentTarget));
+  $('#copyOwner').addEventListener('click', (e) => copy($('#ownerCode').textContent, e.currentTarget));
+
+  // ---- QR download: a print-ready 1000 x 1160 PNG with the server name under it ----
+  function downloadQr(btn, code, owner) {
+    if (!code || !window.QRCode) { btn.textContent = 'QR not available'; return; }
+    const tmp = document.createElement('div');
+    new QRCode(tmp, { text: code, width: 880, height: 880, correctLevel: QRCode.CorrectLevel.L });
+    const qr = tmp.querySelector('canvas');
+    const name = ($('#srvName').value.trim() || 'Snicker server');
+    const out = document.createElement('canvas');
+    out.width = 1000; out.height = 1160;
+    const g = out.getContext('2d');
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, out.width, out.height);
+    g.imageSmoothingEnabled = false;
+    g.drawImage(qr, 60, 60, 880, 880);
+    g.fillStyle = '#15161c'; g.textAlign = 'center';
+    g.font = '700 46px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
+    g.fillText(owner ? 'Owner QR for ' + name : 'Join ' + name + ' on Snicker', 500, 1030, 900);
+    g.fillStyle = owner ? '#b3261e' : '#6b6d78';
+    g.font = '400 30px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
+    g.fillText(owner ? 'Private: for @' + $('#ownerName').value.trim() + "'s phone only" : 'Open Snicker \u2192 Join a server \u2192 Scan QR', 500, 1090, 900);
+    out.toBlob((blob) => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = (owner ? 'snicker-owner-' : 'snicker-join-') + (name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'server') + '.png';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      const t = btn.textContent; btn.textContent = 'Downloaded'; setTimeout(() => (btn.textContent = t), 1400);
+    }, 'image/png');
+  }
+  $('#dlQr').addEventListener('click', (e) => downloadQr(e.currentTarget, $('#code').textContent, false));
+
+  // ---- click a QR: open it full size in a new tab, big enough for any phone camera ----
+  function openBig(code, owner) {
+    if (!code || !window.QRCode) return;
+    const tmp = document.createElement('div');
+    new QRCode(tmp, { text: code, width: 1000, height: 1000, correctLevel: QRCode.CorrectLevel.L });
+    const png = tmp.querySelector('canvas').toDataURL('image/png');
+    const name = ($('#srvName').value.trim() || 'Snicker server');
+    const esc = (t) => t.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+    const title = owner ? 'Owner QR for ' + name : 'Join ' + name + ' on Snicker';
+    const sub = owner ? "Private: scan this on @" + $('#ownerName').value.trim() + "'s phone only" : 'Open Snicker \u2192 Join a server \u2192 Scan QR';
+    const html = '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(title) + '</title>' +
+      '<style>html,body{margin:0;background:#fff;color:#15161c;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}' +
+      'main{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:2vmin;box-sizing:border-box}' +
+      'img{width:min(86vmin,1000px);height:auto;image-rendering:pixelated}h1{margin:8px 0 0;font-size:clamp(18px,3vmin,32px)}p{margin:0;color:' + (owner ? '#b3261e' : '#6b6d78') + ';font-size:clamp(14px,2.2vmin,22px)}</style></head>' +
+      '<body><main><img src="' + png + '" alt="QR code"><h1>' + esc(title) + '</h1><p>' + esc(sub) + '</p></main></body></html>';
+    const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+    const w = window.open(url, '_blank');
+    if (!w) location.href = url;
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+  [['#qr', '#code', false], ['#qrOwner', '#ownerCode', true]].forEach(([box, src, owner]) => {
+    const el = $(box);
+    el.addEventListener('click', () => openBig($(src).textContent, owner));
+    el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openBig($(src).textContent, owner); } });
+  });
+  $('#dlOwnerQr').addEventListener('click', (e) => downloadQr(e.currentTarget, $('#ownerCode').textContent, true));
+})();
+</script>
+</body>
+</html>

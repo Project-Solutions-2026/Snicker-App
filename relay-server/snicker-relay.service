@@ -1,0 +1,21 @@
+# systemd unit for running the Snicker relay on a Raspberry Pi.
+# 1. Copy the relay-server folder to /home/pi/snicker-relay
+# 2. Put your key in /home/pi/snicker-relay/.env  as   SNICKER_TOKEN=your-generated-key
+# 3. sudo cp snicker-relay.service /etc/systemd/system/
+#    sudo systemctl enable --now snicker-relay
+#    journalctl -u snicker-relay -f      (to watch the log)
+[Unit]
+Description=Snicker relay server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=pi
+WorkingDirectory=/home/pi/snicker-relay
+EnvironmentFile=/home/pi/snicker-relay/.env
+ExecStart=/usr/bin/node /home/pi/snicker-relay/server.js
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

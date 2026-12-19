@@ -1,0 +1,10 @@
+{
+  "name": "snicker-relay",
+  "version": "1.0.0",
+  "description": "Mailbox server for the Snicker end-to-end encrypted chat app (Raspberry Pi / MongoDB)",
+  "main": "server.js",
+  "license": "MIT",
+  "engines": { "node": ">=22.13" },
+  "scripts": { "start": "node server.js" },
+  "optionalDependencies": { "mongodb": "^6.10.0" }
+}

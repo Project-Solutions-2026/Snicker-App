@@ -365,6 +365,8 @@ Please never post your join code, server keys or transfer codes publicly.
 
 ## Version history
 
+**A note on this repository:** this repository was started fresh in December 2026 to clean up its history. Older releases are no longer available here, and the newest version includes everything listed below.
+
 ### 0.15 (beta)
 - QR codes are easier to scan from another phone's screen or a computer: full brightness while a code is shown, a sharper camera picture, a little zoom, and tap to focus.
 - Minor bug fixes.
